@@ -30,7 +30,7 @@ No frameworks. No build step. Just HTML, CSS, and JavaScript doing things they'r
 | `01` | **Glyph Portal** | Your name is a giant clipped glyph. Scroll, and the camera zooms *through* the letterform into the site. |
 | `02` | **Origin Story** | A pinned, scroll-scrubbed narrative across four chapters — Origin → Research → Toolkit → Vision — with live counters and shifting accent colors. |
 | `03` | **Skills Coverflow** | A draggable, swipeable 3D carousel of six disciplines, each with animated proficiency bars. |
-| `04` | **Stack Spread** | Project cards scatter from a single stack into a full spread as you scroll, then snap together into a modal on click. |
+| `04` | **Stack Spread** | Category tabs swap between Websites, Games, and Desktop Apps; each set of project cards scatters from a stack into a full spread as you scroll, then snaps together into a modal on click. |
 | `05` | **Motion Footer** | A curtain-reveal footer with a diagonal marquee, magnetic buttons, and giant parallax type. |
 
 ---

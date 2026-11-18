@@ -672,19 +672,33 @@
     ring.style.top = ringY + "px";
     requestAnimationFrame(animateRing);
   })();
-  document
-    .querySelectorAll(
-      "a, button, .dancing-letter, input, textarea, .gp-choices button, .gp-select",
-    )
-    .forEach((el) => {
-      el.addEventListener("mouseenter", () => ring.classList.add("hovered"));
-      el.addEventListener("mouseleave", () => ring.classList.remove("hovered"));
-    });
+  // Delegated so dynamically built controls (project category tabs and cards)
+  // get the same hover ring as the static page controls.
+  const hoverSelector =
+    "a, button, .dancing-letter, input, textarea, .gp-choices button, .gp-select, .ss-tab, .ss-card-clickable";
+
+  document.addEventListener("pointerover", (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest(hoverSelector)) ring.classList.add("hovered");
+  });
+
+  document.addEventListener("pointerout", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const from = e.target.closest(hoverSelector);
+    if (!from) return;
+    const to =
+      e.relatedTarget instanceof Element
+        ? e.relatedTarget.closest(hoverSelector)
+        : null;
+    if (to !== from) ring.classList.remove("hovered");
+  });
 })();
 
 // ====== NAV / SCROLL / MOBILE ======
 let currentSection = "home";
 let isMenuOpen = false;
+let navScrollTarget = null;
+let navScrollTargetTimer = null;
 const navbar = document.getElementById("navbar");
 
 // ====== SQUIGGLY UNDERLINE NAVIGATION ======
@@ -767,6 +781,18 @@ function positionNavIndicator(target) {
   positionNavIndicator();
 })();
 
+// If the user interrupts a nav animation, hand control back to scroll tracking
+// straight away instead of waiting for the target section to be reached.
+["wheel", "touchstart", "keydown"].forEach((eventName) => {
+  window.addEventListener(
+    eventName,
+    () => {
+      if (navScrollTarget) clearNavScrollTarget();
+    },
+    { passive: true },
+  );
+});
+
 // ====== SCROLL STATE + READING PROGRESS ======
 function updateScrollProgress() {
   if (!navProgressBar) return;
@@ -787,20 +813,70 @@ handleNavScroll();
 
 function scrollToSection(sectionId) {
   closeMobileMenu();
-  if (sectionId === "home") window.scrollTo({ top: 0, behavior: "smooth" });
-  else {
-    const section = document.getElementById(sectionId);
-    if (section) section.scrollIntoView({ behavior: "smooth" });
-  }
+
+  const section = document.getElementById(sectionId);
+
+  // Keep the clicked link active while the smooth scroll is in flight. Without
+  // this, the first scroll event still reports the old section and the
+  // indicator snaps backwards before travelling to the new one.
   currentSection = sectionId;
   updateActiveNavLink();
+  setNavScrollTarget(sectionId, section);
+
+  if (sectionId === "home") window.scrollTo({ top: 0, behavior: "smooth" });
+  else if (section) section.scrollIntoView({ behavior: "smooth" });
+}
+
+function setNavScrollTarget(sectionId, section) {
+  clearNavScrollTarget();
+  if (!section) return;
+
+  // If the section is already in place there is no smooth scroll to wait for.
+  if (Math.abs(section.getBoundingClientRect().top) <= 2) return;
+
+  navScrollTarget = sectionId;
+  // Safety net in case the target is never reached (e.g. the smooth scroll is
+  // interrupted by something other than user input).
+  navScrollTargetTimer = window.setTimeout(() => {
+    clearNavScrollTarget();
+    updateActiveSection();
+  }, 2000);
+}
+
+function clearNavScrollTarget() {
+  navScrollTarget = null;
+  if (navScrollTargetTimer) {
+    window.clearTimeout(navScrollTargetTimer);
+    navScrollTargetTimer = null;
+  }
+}
+
+function isNavTargetReached(sectionId) {
+  const section = document.getElementById(sectionId);
+  if (!section) return true;
+
+  if (Math.abs(section.getBoundingClientRect().top) <= 2) return true;
+
+  // Targets near the end of the page (e.g. the footer) cannot reach the top.
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const targetEndsPage =
+    section.offsetTop + section.offsetHeight >=
+    document.documentElement.scrollHeight - 2;
+  return targetEndsPage && maxScroll > 0 && window.scrollY >= maxScroll - 2;
 }
 
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  scrollToSection("home");
 }
 
 function updateActiveSection() {
+  // Ignore scroll positions from the middle of a nav-triggered smooth scroll;
+  // otherwise the active link briefly flips back to the section we came from.
+  if (navScrollTarget) {
+    if (!isNavTargetReached(navScrollTarget)) return;
+    clearNavScrollTarget();
+  }
+
   const sections = ["home", "about", "skills", "projects"];
   const scrollPosition = window.scrollY + 200;
   sections.forEach((sectionId) => {
@@ -1520,31 +1596,62 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && projectModalOpen) closeProjectModal();
 });
 
-// ====== STACK SPREAD — Vanilla GSAP port ======
+// ====== STACK SPREAD — category tabs + GSAP card scatter ======
 (function initStackSpread() {
   const section = document.getElementById("projects");
   const copyEl = document.getElementById("stack-spread-copy");
   const cardsEl = document.getElementById("stack-spread-cards");
   const hintEl = document.getElementById("stack-spread-hint");
-  if (!section || !copyEl || !cardsEl || !hintEl) return;
+  const tabsEl = document.getElementById("project-tabs");
+  if (!section || !copyEl || !cardsEl || !hintEl || !tabsEl) return;
 
-  // ── Card data (your project images + Unsplash fills) ──
+  const copyHeadingEl = copyEl.querySelector("h2");
+  const copySubEl = copyEl.querySelector("p");
+  if (!copyHeadingEl || !copySubEl) return;
+
+  // ── Tabs: edit this one array to add, rename, or reorder categories ──
+  const CATEGORIES = [
+    {
+      id: "web",
+      label: "Websites & Web Apps",
+      accent: "#8b5cf6",
+      copy: {
+        lead: "Interfaces",
+        muted: " That Move",
+        punch: "Built for the Browser.",
+        sub: "Scroll-driven portfolios, a quiz platform, and a TMDB-powered movie app — responsive, animated, and built from scratch.",
+      },
+    },
+    {
+      id: "games",
+      label: "Game Development",
+      accent: "#ec4899",
+      copy: {
+        lead: "Worlds",
+        muted: " to Play",
+        punch: "Built Level by Level.",
+        sub: "Playable prototypes in Unity and Unreal Engine — from classic game logic to VR mechanics and survival gameplay.",
+      },
+    },
+    {
+      id: "desktop",
+      label: "Desktop Apps",
+      accent: "#22d3ee",
+      copy: {
+        lead: "Software",
+        muted: " That Ships",
+        punch: "Engineered to Last.",
+        sub: "A cyberpunk game launcher with a Python download engine, SQLite library tracking, and a hardened IPC layer.",
+      },
+    },
+  ];
+
+  // ── Card data (your project images + modal content) ──
   const CARDS = [
     {
       src: "Images/Portfolio.png",
       alt: "Portfolio Website",
-      stackOX: -10,
-      stackOY: -10,
-      stackRotate: -16,
-      endX: -20,
-      endY: -40,
-      endRotate: 0,
-      endSmX: -22,
-      endSmY: -42,
-      w: 18,
-      h: 23,
-      z: 2,
-      scale: 0.85,
+      category: "web",
       project: {
         title: "Portfolio Website",
         category: "Web Development",
@@ -1557,18 +1664,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/UNREAL.png",
       alt: "Unreal Engine Game",
-      stackOX: 12,
-      stackOY: -12,
-      stackRotate: 18,
-      endX: 27,
-      endY: -36,
-      endRotate: 0,
-      endSmX: 22,
-      endSmY: -42,
-      w: 19,
-      h: 25,
-      z: 3,
-      scale: 0.88,
+      category: "games",
       project: {
         title: "Unreal Engine Game Project",
         category: "Game Development",
@@ -1580,18 +1676,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/MEMORY.png",
       alt: "Memory Game",
-      stackOX: -20,
-      stackOY: 2,
-      stackRotate: -5,
-      endX: -44,
-      endY: -8,
-      endRotate: 0,
-      endSmX: -22,
-      endSmY: -14,
-      w: 16,
-      h: 26,
-      z: 4,
-      scale: 0.85,
+      category: "games",
       project: {
         title: "Memory Game",
         category: "C# / Windows Forms",
@@ -1604,18 +1689,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/VR.png",
       alt: "VR Game Project",
-      stackOX: 1,
-      stackOY: -4,
-      stackRotate: -2,
-      endX: 44,
-      endY: -6,
-      endRotate: 0,
-      endSmX: 22,
-      endSmY: -14,
-      w: 21,
-      h: 26,
-      z: 5,
-      scale: 0.85,
+      category: "games",
       project: {
         title: "VR Simple Game Project",
         category: "VR Development",
@@ -1628,18 +1702,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/Unity.jpg",
       alt: "Unity Survival Game",
-      stackOX: -12,
-      stackOY: 14,
-      stackRotate: 7,
-      endX: -36,
-      endY: 22,
-      endRotate: 0,
-      endSmX: -22,
-      endSmY: 18,
-      w: 19,
-      h: 24,
-      z: 6,
-      scale: 0.85,
+      category: "games",
       project: {
         title: "Simple Unity Survival Game",
         category: "Game Development",
@@ -1652,18 +1715,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/Quizzer.png",
       alt: "A&N Quizzery",
-      stackOX: 18,
-      stackOY: 16,
-      stackRotate: 4,
-      endX: 10,
-      endY: 38,
-      endRotate: 0,
-      endSmX: -22,
-      endSmY: 46,
-      w: 18,
-      h: 25,
-      z: 7,
-      scale: 0.85,
+      category: "web",
       project: {
         title: "A&N Quizzery",
         category: "Web Application",
@@ -1673,93 +1725,60 @@ document.addEventListener("keydown", (e) => {
         github: "https://github.com/BeshoyAziz7/A-NQuizzery",
       },
     },
-  {
-  src: "Images/WebsitePortfolio.png",
-  alt: "Cinematic Scroll Portfolio",
-  stackOX: 6,
-  stackOY: 20,
-  stackRotate: -8,
-  endX: 40,
-  endY: 30,
-  endRotate: 0,
-  endSmX: 22,
-  endSmY: 46,
-  w: 19,
-  h: 24,
-  z: 8,
-  scale: 0.85,
-  project: {
-    title: "Cinematic Scroll Portfolio",
-    category: "Web Development",
-    desc: "A hand-built, scroll-driven portfolio that treats scrolling as a camera move — featuring a glyph-portal hero you scroll through, a pinned four-chapter origin story, a draggable skills coverflow, and a scatter-animated project stack, all powered by vanilla JavaScript and GSAP ScrollTrigger with zero frameworks or build tooling.",
-    tags: ["HTML5", "CSS3", "JavaScript", "GSAP", "ScrollTrigger"],
-    live: "https://beshoyaziz7.github.io/Portfolio-Website/",
-    github: "https://github.com/BeshoyAziz7/Portfolio-Website",
-  },
-},
-{
-  src: "Images/CineFind.jpg",
-  alt: "CineFind - Movie Browsing App",
-  stackOX: -4,
-  stackOY: -18,
-  stackRotate: 10,
-  endX: 3,
-  endY: -36,
-  endRotate: 0,
-  endSmX: 22,
-  endSmY: 18,
-  w: 19,
-  h: 24,
-  z: 9,
-  scale: 0.85,
-  project: {
-    title: "CineFind",
-    category: "Web Application",
-    desc: "A cinematic, streaming-style movie browsing app where you can explore films by genre, search instantly, watch official trailers, and save titles to your own watchlist.",
-    tags: [
-      "React",
-      "Vite",
-      "TypeScript",
-      "Tailwind CSS",
-      "Framer Motion",
-      "TMDB API",
-    ],
-    live: "https://beshoyaziz7.github.io/cinefind/",
-    github: "https://github.com/BeshoyAziz7/cinefind",
+    {
+      src: "Images/WebsitePortfolio.png",
+      alt: "Cinematic Scroll Portfolio",
+      category: "web",
+      project: {
+        title: "Cinematic Scroll Portfolio",
+        category: "Web Development",
+        desc: "A hand-built, scroll-driven portfolio that treats scrolling as a camera move — featuring a glyph-portal hero you scroll through, a pinned four-chapter origin story, a draggable skills coverflow, and a scatter-animated project stack, all powered by vanilla JavaScript and GSAP ScrollTrigger with zero frameworks or build tooling.",
+        tags: ["HTML5", "CSS3", "JavaScript", "GSAP", "ScrollTrigger"],
+        live: "https://beshoyaziz7.github.io/Portfolio-Website/",
+        github: "https://github.com/BeshoyAziz7/Portfolio-Website",
+      },
     },
-},
-{
-  src: "Images/Vaultex.png",
-  alt: "Vaultex - Desktop Game Launcher",
-  stackOX: -8,
-  stackOY: 8,
-  stackRotate: -12,
-  endX: -13,
-  endY: 38,
-  endRotate: 0,
-  endSmX: 0,
-  endSmY: 46,
-  w: 17,
-  h: 24,
-  z: 10,
-  scale: 0.85,
-  project: {
-    title: "Vaultex",
-    category: "Desktop App / Game Launcher",
-    desc: "A cyberpunk-styled Windows game launcher and library manager. It pulls game metadata from the RAWG API, matches titles against Hydra-compatible catalogs, and downloads them through a Python sidecar (torrents, resumable HTTP, multi-part archives). It then auto-extracts, launches with one click, and tracks playtime, all behind a hardened, Zod-validated IPC layer.",
-    tags: [
-      "Electron",
-      "React",
-      "TypeScript",
-      "Tailwind CSS",
-      "Python",
-      "libtorrent",
-      "SQLite",
-    ],
-    github: "https://github.com/BeshoyAziz7/Vaultex",
-  },
-},
-];
+    {
+      src: "Images/CineFind.jpg",
+      alt: "CineFind - Movie Browsing App",
+      category: "web",
+      project: {
+        title: "CineFind",
+        category: "Web Application",
+        desc: "A cinematic, streaming-style movie browsing app where you can explore films by genre, search instantly, watch official trailers, and save titles to your own watchlist.",
+        tags: [
+          "React",
+          "Vite",
+          "TypeScript",
+          "Tailwind CSS",
+          "Framer Motion",
+          "TMDB API",
+        ],
+        live: "https://beshoyaziz7.github.io/cinefind/",
+        github: "https://github.com/BeshoyAziz7/cinefind",
+      },
+    },
+    {
+      src: "Images/Vaultex.png",
+      alt: "Vaultex - Desktop Game Launcher",
+      category: "desktop",
+      project: {
+        title: "Vaultex",
+        category: "Desktop App / Game Launcher",
+        desc: "A cyberpunk-styled Windows game launcher and library manager. It pulls game metadata from the RAWG API, matches titles against Hydra-compatible catalogs, and downloads them through a Python sidecar (torrents, resumable HTTP, multi-part archives). It then auto-extracts, launches with one click, and tracks playtime, all behind a hardened, Zod-validated IPC layer.",
+        tags: [
+          "Electron",
+          "React",
+          "TypeScript",
+          "Tailwind CSS",
+          "Python",
+          "libtorrent",
+          "SQLite",
+        ],
+        github: "https://github.com/BeshoyAziz7/Vaultex",
+      },
+    },
+  ];
 
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
   const noMotion = window.matchMedia(
@@ -1767,184 +1786,846 @@ document.addEventListener("keydown", (e) => {
   ).matches;
   const STACK_SCALE = 0.82;
   const SCATTER_START = 0.12;
-  const SCATTER_END = 1.0;
+  const SCATTER_END = 1;
   const TEXT_FADE_START = 0.3;
+  const PARALLAX_X = 2.6;
+  const PARALLAX_Y = 2.2;
 
-  // ── Build card DOM ──
-  let projectCounter = 0;
-  const cardEls = CARDS.map((card) => {
-    const div = document.createElement("div");
-    div.className = "ss-card";
-    if (!isTouch) {
-      div.style.width = card.w + "vw";
-      div.style.height = card.h + "vh";
+  // ── Layout presets: one tuned scatter per card count ──
+  // Values are vw/vh measured from the centre of the pinned stage. The
+  // presets keep cards out of the middle so the copy is never covered.
+  const LAYOUT_PRESETS = {
+    1: [
+      {
+        stackOX: 0,
+        stackOY: 0,
+        stackRotate: -8,
+        w: 24,
+        h: 42,
+        scale: 0.94,
+        endX: 36,
+        endY: 0,
+        endRotate: 0,
+        endSmX: 0,
+        endSmY: 34,
+      },
+    ],
+    2: [
+      {
+        stackOX: -8,
+        stackOY: -8,
+        stackRotate: -12,
+        w: 19,
+        h: 26,
+        scale: 0.88,
+        endX: -34,
+        endY: -30,
+        endRotate: 0,
+        endSmX: -22,
+        endSmY: -40,
+      },
+      {
+        stackOX: 10,
+        stackOY: -4,
+        stackRotate: 14,
+        w: 19,
+        h: 26,
+        scale: 0.88,
+        endX: 34,
+        endY: 30,
+        endRotate: 0,
+        endSmX: 22,
+        endSmY: 40,
+      },
+    ],
+    3: [
+      {
+        stackOX: -12,
+        stackOY: -10,
+        stackRotate: -14,
+        w: 18,
+        h: 25,
+        scale: 0.86,
+        endX: -35,
+        endY: -30,
+        endRotate: 0,
+        endSmX: -22,
+        endSmY: -40,
+      },
+      {
+        stackOX: 10,
+        stackOY: -12,
+        stackRotate: 12,
+        w: 18,
+        h: 25,
+        scale: 0.86,
+        endX: 35,
+        endY: -30,
+        endRotate: 0,
+        endSmX: 22,
+        endSmY: -40,
+      },
+      {
+        stackOX: -2,
+        stackOY: 8,
+        stackRotate: -4,
+        w: 18,
+        h: 24,
+        scale: 0.86,
+        endX: 0,
+        endY: 32,
+        endRotate: 0,
+        endSmX: 0,
+        endSmY: 40,
+      },
+    ],
+    4: [
+      {
+        stackOX: -10,
+        stackOY: -10,
+        stackRotate: -16,
+        w: 18,
+        h: 24,
+        scale: 0.86,
+        endX: -36,
+        endY: -30,
+        endRotate: 0,
+        endSmX: -22,
+        endSmY: -40,
+      },
+      {
+        stackOX: 12,
+        stackOY: -12,
+        stackRotate: 18,
+        w: 18,
+        h: 24,
+        scale: 0.86,
+        endX: 36,
+        endY: -30,
+        endRotate: 0,
+        endSmX: 22,
+        endSmY: -40,
+      },
+      {
+        stackOX: -20,
+        stackOY: 2,
+        stackRotate: -5,
+        w: 18,
+        h: 24,
+        scale: 0.86,
+        endX: -36,
+        endY: 30,
+        endRotate: 0,
+        endSmX: -22,
+        endSmY: 40,
+      },
+      {
+        stackOX: 1,
+        stackOY: 6,
+        stackRotate: -2,
+        w: 18,
+        h: 24,
+        scale: 0.86,
+        endX: 36,
+        endY: 30,
+        endRotate: 0,
+        endSmX: 22,
+        endSmY: 40,
+      },
+    ],
+  };
+
+  const cardsByCategory = (id) =>
+    CARDS.filter((card) => card.category === id);
+  const useMobileLayout = () => isTouch || window.innerWidth <= 768;
+  const cardTransform = (tx, ty, rotate, scale) =>
+    `translate(calc(-50% + ${tx}vw), calc(-50% + ${ty}vh)) rotate(${rotate}deg) scale(${scale})`;
+
+  let tabsIndicator = document.getElementById("projectTabsIndicator");
+  let tabs = [];
+  let isMobile = useMobileLayout();
+  let activeCategoryId = CATEGORIES[0].id;
+  let activeEntries = [];
+  let scrubTrigger = null;
+  let parallaxTrigger = null;
+  let parallaxRaf = 0;
+  let parallaxSpread = false;
+  let pointerX = 0;
+  let pointerY = 0;
+  let smoothX = 0;
+  let smoothY = 0;
+  let onPointerMove = null;
+  let onPointerLeave = null;
+  let isSwitching = false;
+  let activeProgress = 0;
+  let switchTween = null;
+  let accentTween = null;
+  let activeAccent = CATEGORIES[0].accent;
+  let resizeTimer = 0;
+  const preloadedImages = new Set();
+
+  // ── Layout: presets for 1–4 cards, procedural ring for larger sets ──
+  function buildProceduralLayout(count) {
+    return Array.from({ length: count }, (_, index) => {
+      const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
+      return {
+        stackOX: Math.round(Math.cos(index * 2.4) * 10),
+        stackOY: Math.round(Math.sin(index * 1.7) * 8),
+        stackRotate: ((index % 5) - 2) * 5,
+        w: count > 6 ? 14 : 16,
+        h: count > 6 ? 21 : 24,
+        scale: 0.86,
+        endX: Math.cos(angle) * 39,
+        endY: Math.sin(angle) * 35,
+        endRotate: 0,
+        endSmX: Math.cos(angle) * 22,
+        endSmY: Math.sin(angle) * 38,
+      };
+    });
+  }
+
+  function getLayout(count) {
+    const preset = LAYOUT_PRESETS[count];
+    return preset
+      ? preset.map((item) => ({ ...item }))
+      : buildProceduralLayout(count);
+  }
+
+  // ── Centre copy ──
+  function renderCategoryCopy(copy) {
+    copyHeadingEl.textContent = "";
+    copyHeadingEl.appendChild(document.createTextNode(copy.lead));
+
+    const muted = document.createElement("span");
+    muted.className = "ss-muted";
+    muted.textContent = copy.muted;
+    copyHeadingEl.appendChild(muted);
+
+    copyHeadingEl.appendChild(document.createElement("br"));
+
+    const punch = document.createElement("span");
+    punch.className = "ss-punch";
+    punch.appendChild(document.createTextNode(copy.punch));
+
+    const rule = document.createElement("span");
+    rule.className = "ss-punch-rule";
+    rule.setAttribute("aria-hidden", "true");
+    punch.appendChild(rule);
+
+    copyHeadingEl.appendChild(punch);
+    copySubEl.textContent = copy.sub;
+  }
+
+  function applyAccent(accent, animate) {
+    const rule = copyHeadingEl.querySelector(".ss-punch-rule");
+    if (!rule) return;
+
+    if (accentTween) {
+      accentTween.kill();
+      accentTween = null;
     }
-    div.style.zIndex = String(card.z);
-    div.style.transform =
-      `translate(calc(-50% + ${card.stackOX}vw), calc(-50% + ${card.stackOY}vh))` +
-      ` rotate(${card.stackRotate}deg)` +
-      ` scale(${STACK_SCALE})`;
 
-    const img = document.createElement("img");
-    img.src = card.src;
-    img.alt = card.alt;
-    img.loading = "lazy";
-    img.draggable = false;
-    div.appendChild(img);
-
-    if (card.project) {
-      projectCounter += 1;
-      div.classList.add("ss-card-clickable");
-      div.setAttribute("role", "button");
-      div.setAttribute("tabindex", "0");
-      div.setAttribute("aria-label", `View details for ${card.project.title}`);
-
-      const overlay = document.createElement("div");
-      overlay.className = "ss-card-hover-overlay";
-      overlay.innerHTML = `<span class="ss-card-hover-label">View Project <span aria-hidden="true">→</span></span>`;
-      div.appendChild(overlay);
-
-      const openHandler = () =>
-        openProjectModal(
-          {
-            src: card.src,
-            alt: card.alt,
-            title: card.project.title,
-            category: card.project.category,
-            desc: card.project.desc,
-            tags: card.project.tags,
-            live: card.project.live,
-            github: card.project.github,
-            video: card.project.video,
-            indexLabel: String(projectCounter).padStart(2, "0"),
-          },
-          div,
-        );
-
-      div.addEventListener("click", openHandler);
-      div.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openHandler();
-        }
-      });
+    if (!animate || noMotion || !window.gsap || accent === activeAccent) {
+      rule.style.color = accent;
+      activeAccent = accent;
+      return;
     }
 
-    cardsEl.appendChild(div);
-    return div;
-  });
+    const from = activeAccent;
+    activeAccent = accent;
+    rule.style.color = from;
+    accentTween = gsap.to(rule, {
+      color: accent,
+      duration: 0.6,
+      ease: "power2.out",
+      onComplete: () => {
+        accentTween = null;
+      },
+    });
+  }
 
-  // ── ScrollTrigger scrub ──
-  ScrollTrigger.create({
-    trigger: section,
-    start: "top top",
-    end: "bottom bottom",
-    scrub: 1,
-    onUpdate(self) {
-      const raw = self.progress;
+  function killCopyTweens() {
+    if (window.gsap) gsap.killTweensOf([copyHeadingEl, copySubEl]);
+  }
 
-      // Scatter progress 0→1
-      let p;
-      if (raw <= SCATTER_START) p = 0;
-      else if (raw >= SCATTER_END) p = 1;
-      else p = (raw - SCATTER_START) / (SCATTER_END - SCATTER_START);
+  function resetCopyMotion() {
+    [copyHeadingEl, copySubEl].forEach((el) => {
+      el.style.opacity = "";
+      el.style.transform = "";
+    });
+  }
 
-      // Cards
-      CARDS.forEach((card, i) => {
-        const el = cardEls[i];
-        const endX = isTouch ? Math.sign(card.endSmX) * 22 : card.endX;
-        const endY = isTouch ? card.endSmY : card.endY;
-        const endR = isTouch ? 0 : card.endRotate;
-        const endS = isTouch ? 0.72 : card.scale;
+  // ── Tabs ──
+  function buildTabs() {
+    if (!tabsIndicator) {
+      tabsIndicator = document.createElement("span");
+      tabsIndicator.className = "ss-tab-indicator";
+      tabsIndicator.setAttribute("aria-hidden", "true");
+    }
 
-        const tx = card.stackOX + (endX - card.stackOX) * p;
-        const ty = card.stackOY + (endY - card.stackOY) * p;
-        const tr = card.stackRotate + (endR - card.stackRotate) * p;
-        const ts = STACK_SCALE + (endS - STACK_SCALE) * p;
+    tabsEl.innerHTML = "";
+    tabsEl.appendChild(tabsIndicator);
 
-        el.style.transform =
-          `translate(calc(-50% + ${tx}vw), calc(-50% + ${ty}vh))` +
-          ` rotate(${tr}deg)` +
-          ` scale(${ts})`;
+    tabs = CATEGORIES.map((category, index) => {
+      const count = cardsByCategory(category.id).length;
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "ss-tab";
+      tab.id = `project-tab-${category.id}`;
+      tab.dataset.category = category.id;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", "stack-spread-cards");
+      tab.setAttribute("aria-selected", String(index === 0));
+      tab.setAttribute(
+        "aria-label",
+        `${category.label} (${count} project${count === 1 ? "" : "s"})`,
+      );
+      tab.tabIndex = index === 0 ? 0 : -1;
+      tab.innerHTML =
+        '<span class="ss-tab-label"></span>' +
+        '<span class="ss-tab-count" aria-hidden="true"></span>';
+      tab.querySelector(".ss-tab-label").textContent = category.label;
+      tab.querySelector(".ss-tab-count").textContent = String(count);
+
+      tab.addEventListener("click", () => {
+        if (tab.dataset.category === activeCategoryId) return;
+        switchCategory(tab.dataset.category);
+      });
+      tab.addEventListener("mouseenter", () => {
+        positionTabIndicator(tab);
+        preloadCategory(tab.dataset.category);
+      });
+      tab.addEventListener("focus", () => {
+        positionTabIndicator(tab);
+        preloadCategory(tab.dataset.category);
       });
 
-      // Centre copy
-      const textP = Math.max(0, Math.min(1, (p - TEXT_FADE_START) / 0.3));
-      copyEl.style.opacity = String(textP);
-      copyEl.style.transform = `scale(${0.85 + 0.15 * Math.min(p / 0.9, 1)})`;
+      tabsEl.appendChild(tab);
+      return tab;
+    });
 
-      // Scroll hint
-      const hintP = Math.max(0, 1 - raw / SCATTER_START);
-      hintEl.style.opacity = String(hintP);
-    },
-  });
+    tabsEl.addEventListener("keydown", handleTabKeydown);
+    tabsEl.addEventListener("mouseleave", () => positionTabIndicator());
+    tabsEl.addEventListener("focusout", (event) => {
+      if (!tabsEl.contains(event.relatedTarget)) positionTabIndicator();
+    });
+  }
 
-  // ── Pointer parallax (desktop, non-reduced motion, after full scatter) ──
-  if (!isTouch && !noMotion) {
-    const PARALLAX_X = 2.6;
-    const PARALLAX_Y = 2.2;
-    let isSpread = false;
-    let pointerX = 0,
-      pointerY = 0;
-    let smoothX = 0,
-      smoothY = 0;
-    const total = CARDS.length;
+  function handleTabKeydown(event) {
+    const activeElement = document.activeElement;
+    if (!(activeElement instanceof Element)) return;
+    const currentTab = activeElement.closest(".ss-tab");
+    const currentIndex = tabs.indexOf(currentTab);
+    if (currentIndex === -1) return;
 
-    ScrollTrigger.create({
+    let nextIndex = null;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === "ArrowLeft")
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    nextTab.focus({ preventScroll: true });
+    // Keep the newly focused tab visible when the bar scrolls on small screens.
+    const left = nextTab.offsetLeft;
+    const right = left + nextTab.offsetWidth;
+    if (left < tabsEl.scrollLeft) {
+      tabsEl.scrollLeft = Math.max(0, left - 12);
+    } else if (right > tabsEl.scrollLeft + tabsEl.clientWidth) {
+      tabsEl.scrollLeft = right - tabsEl.clientWidth + 12;
+    }
+    if (nextTab.dataset.category !== activeCategoryId) {
+      switchCategory(nextTab.dataset.category);
+    }
+  }
+
+  function positionTabIndicator(tab) {
+    if (!tabsIndicator) return;
+    const target =
+      tab ||
+      tabsEl.querySelector('.ss-tab[aria-selected="true"]') ||
+      tabs[0];
+    if (!target || !tabsEl.offsetWidth) return;
+
+    tabsIndicator.style.width = `${target.offsetWidth}px`;
+    tabsIndicator.style.transform = `translateX(${target.offsetLeft}px)`;
+    tabsIndicator.classList.add("is-visible");
+  }
+
+  function setActiveTab(id) {
+    tabs.forEach((tab) => {
+      const selected = tab.dataset.category === id;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected) {
+        cardsEl.setAttribute("aria-labelledby", tab.id);
+        positionTabIndicator(tab);
+      }
+    });
+  }
+
+  function preloadCategory(id) {
+    cardsByCategory(id).forEach((card) => {
+      if (preloadedImages.has(card.src)) return;
+      preloadedImages.add(card.src);
+      const image = new Image();
+      image.decoding = "async";
+      image.src = card.src;
+    });
+  }
+
+  // ── Cards ──
+  function buildCards(categoryId) {
+    const cards = cardsByCategory(categoryId);
+    const layout = getLayout(cards.length);
+    cardsEl.innerHTML = "";
+
+    activeEntries = cards.map((card, index) => {
+      const itemLayout = layout[index];
+      const el = document.createElement("div");
+      el.className = "ss-card";
+      if (cards.length === 1) el.classList.add("ss-card--feature");
+      if (!isMobile) {
+        el.style.width = `${itemLayout.w}vw`;
+        el.style.height = `${itemLayout.h}vh`;
+      }
+      el.style.zIndex = String(index + 1);
+      el.style.opacity = "0";
+      el.style.transform = cardTransform(
+        itemLayout.stackOX,
+        itemLayout.stackOY,
+        itemLayout.stackRotate,
+        STACK_SCALE,
+      );
+
+      const img = document.createElement("img");
+      img.src = card.src;
+      img.alt = card.alt;
+      img.loading = "lazy";
+      img.draggable = false;
+      el.appendChild(img);
+
+      if (card.project) {
+        el.classList.add("ss-card-clickable");
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("aria-label", `View details for ${card.project.title}`);
+
+        const overlay = document.createElement("div");
+        overlay.className = "ss-card-hover-overlay";
+        overlay.innerHTML =
+          '<span class="ss-card-hover-label">View Project <span aria-hidden="true">→</span></span>';
+        el.appendChild(overlay);
+
+        const openHandler = () =>
+          openProjectModal(
+            {
+              ...card.project,
+              src: card.src,
+              alt: card.alt,
+              indexLabel: String(index + 1).padStart(2, "0"),
+            },
+            el,
+          );
+
+        el.addEventListener("click", openHandler);
+        el.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openHandler();
+          }
+        });
+      }
+
+      cardsEl.appendChild(el);
+      return { data: card, el, layout: itemLayout };
+    });
+  }
+
+  function applyCardSizes() {
+    activeEntries.forEach(({ el, layout }) => {
+      if (isMobile) {
+        el.style.width = "";
+        el.style.height = "";
+      } else {
+        el.style.width = `${layout.w}vw`;
+        el.style.height = `${layout.h}vh`;
+      }
+    });
+  }
+
+  function resetVisuals() {
+    copyEl.style.opacity = "0";
+    copyEl.style.transform = "scale(0.85)";
+    hintEl.style.opacity = "1";
+    activeEntries.forEach(({ el, layout }) => {
+      el.style.transform = cardTransform(
+        layout.stackOX,
+        layout.stackOY,
+        layout.stackRotate,
+        STACK_SCALE,
+      );
+    });
+  }
+
+  function updateSectionHeight() {
+    const count = Math.max(1, activeEntries.length);
+    const base = isMobile ? 156 : 174;
+    const perCard = isMobile ? 15.5 : 22;
+    const minimum = isMobile ? 170 : 190;
+    const height = Math.max(minimum, base + perCard * count);
+    section.style.height = `${Math.round(height)}vh`;
+  }
+
+  // ── Scroll animation ──
+  function getScatterProgress(raw) {
+    if (raw <= SCATTER_START) return 0;
+    if (raw >= SCATTER_END) return 1;
+    return (raw - SCATTER_START) / (SCATTER_END - SCATTER_START);
+  }
+
+  function renderScatter(raw) {
+    activeProgress = raw;
+
+    const p = getScatterProgress(raw);
+    const allowParallax = parallaxSpread && !isTouch && !noMotion;
+
+    activeEntries.forEach(({ el, layout }, index) => {
+      const endX = isMobile ? layout.endSmX : layout.endX;
+      const endY = isMobile ? layout.endSmY : layout.endY;
+      const endRotate = isMobile ? 0 : layout.endRotate;
+      const endScale = isMobile ? 0.72 : layout.scale;
+
+      let tx = layout.stackOX + (endX - layout.stackOX) * p;
+      let ty = layout.stackOY + (endY - layout.stackOY) * p;
+      const tr = layout.stackRotate + (endRotate - layout.stackRotate) * p;
+      const ts = STACK_SCALE + (endScale - STACK_SCALE) * p;
+
+      if (allowParallax) {
+        const total = activeEntries.length;
+        const depth = total <= 1 ? 1 : 0.55 + (index / (total - 1)) * 0.75;
+        tx -= smoothX * PARALLAX_X * depth;
+        ty -= smoothY * PARALLAX_Y * depth;
+      }
+
+      el.style.transform = cardTransform(tx, ty, tr, ts);
+    });
+
+    // Centre copy fades in once the cards have begun to clear the middle.
+    const textP = Math.max(0, Math.min(1, (p - TEXT_FADE_START) / 0.3));
+    copyEl.style.opacity = String(textP);
+    copyEl.style.transform = `scale(${0.85 + 0.15 * Math.min(p / 0.9, 1)})`;
+
+    // Scroll hint is only shown while the pile is still stacked.
+    const hintP = Math.max(0, 1 - raw / SCATTER_START);
+    hintEl.style.opacity = String(hintP);
+  }
+
+  function applyParallax() {
+    const total = activeEntries.length;
+    const p = getScatterProgress(activeProgress);
+    activeEntries.forEach(({ el, layout }, index) => {
+      const depth = total <= 1 ? 1 : 0.55 + (index / (total - 1)) * 0.75;
+      const endX = isMobile ? layout.endSmX : layout.endX;
+      const endY = isMobile ? layout.endSmY : layout.endY;
+      const endRotate = isMobile ? 0 : layout.endRotate;
+      const endScale = isMobile ? 0.72 : layout.scale;
+
+      const baseX = layout.stackOX + (endX - layout.stackOX) * p;
+      const baseY = layout.stackOY + (endY - layout.stackOY) * p;
+      const baseRotate =
+        layout.stackRotate + (endRotate - layout.stackRotate) * p;
+      const baseScale = STACK_SCALE + (endScale - STACK_SCALE) * p;
+
+      const dx = baseX - smoothX * PARALLAX_X * depth;
+      const dy = baseY - smoothY * PARALLAX_Y * depth;
+      el.style.transform = cardTransform(dx, dy, baseRotate, baseScale);
+    });
+  }
+
+  function startParallaxLoop() {
+    if (parallaxRaf) return;
+    const tick = () => {
+      smoothX += (pointerX - smoothX) * 0.085;
+      smoothY += (pointerY - smoothY) * 0.085;
+      if (
+        parallaxSpread &&
+        (Math.abs(smoothX) > 0.0005 || Math.abs(smoothY) > 0.0005)
+      ) {
+        applyParallax();
+      }
+      parallaxRaf = requestAnimationFrame(tick);
+    };
+    parallaxRaf = requestAnimationFrame(tick);
+  }
+
+  function stopParallaxLoop() {
+    if (parallaxRaf) cancelAnimationFrame(parallaxRaf);
+    parallaxRaf = 0;
+  }
+
+  function createScrollTrigger() {
+    if (typeof ScrollTrigger === "undefined") return;
+
+    scrubTrigger = ScrollTrigger.create({
+      trigger: section,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 1,
+      onUpdate(self) {
+        if (isSwitching) return;
+        renderScatter(self.progress);
+      },
+      onRefresh(self) {
+        if (!isSwitching) renderScatter(self.progress);
+      },
+    });
+
+    // Pointer parallax only exists on desktop with motion enabled.
+    if (isTouch || noMotion) return;
+
+    parallaxSpread = false;
+    parallaxTrigger = ScrollTrigger.create({
       trigger: section,
       start: "top top",
       end: "bottom bottom",
       onUpdate(self) {
-        const raw = self.progress;
-        let p;
-        if (raw <= SCATTER_START) p = 0;
-        else if (raw >= SCATTER_END) p = 1;
-        else p = (raw - SCATTER_START) / (SCATTER_END - SCATTER_START);
-        isSpread = p >= 0.999;
+        const p = getScatterProgress(self.progress);
+        parallaxSpread = p > TEXT_FADE_START;
       },
     });
 
-    window.addEventListener(
-      "pointermove",
-      (e) => {
-        if (!isSpread) return;
-        pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-        pointerY = (e.clientY / window.innerHeight) * 2 - 1;
-      },
-      { passive: true },
-    );
-
-    document.addEventListener("pointerleave", () => {
+    onPointerMove = (event) => {
+      if (!parallaxSpread) return;
+      pointerX = (event.clientX / window.innerWidth) * 2 - 1;
+      pointerY = (event.clientY / window.innerHeight) * 2 - 1;
+    };
+    onPointerLeave = () => {
       pointerX = 0;
       pointerY = 0;
-    });
+    };
 
-    function depth(i) {
-      return total <= 1 ? 1 : 0.55 + (i / (total - 1)) * 0.75;
-    }
-
-    (function rafLoop() {
-      smoothX += (pointerX - smoothX) * 0.085;
-      smoothY += (pointerY - smoothY) * 0.085;
-
-      if (
-        isSpread &&
-        (Math.abs(smoothX) > 0.0005 || Math.abs(smoothY) > 0.0005)
-      ) {
-        CARDS.forEach((card, i) => {
-          const dx = card.endX - smoothX * PARALLAX_X * depth(i);
-          const dy = card.endY - smoothY * PARALLAX_Y * depth(i);
-          cardEls[i].style.transform =
-            `translate(calc(-50% + ${dx}vw), calc(-50% + ${dy}vh))` +
-            ` rotate(${card.endRotate}deg)` +
-            ` scale(${card.scale})`;
-        });
-      }
-      requestAnimationFrame(rafLoop);
-    })();
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave);
+    startParallaxLoop();
   }
 
-  window.addEventListener("load", () => ScrollTrigger.refresh());
+  function destroyActive() {
+    if (scrubTrigger) {
+      scrubTrigger.kill();
+      scrubTrigger = null;
+    }
+    if (parallaxTrigger) {
+      parallaxTrigger.kill();
+      parallaxTrigger = null;
+    }
+    stopParallaxLoop();
+
+    if (onPointerMove) window.removeEventListener("pointermove", onPointerMove);
+    if (onPointerLeave)
+      document.removeEventListener("pointerleave", onPointerLeave);
+    onPointerMove = null;
+    onPointerLeave = null;
+
+    parallaxSpread = false;
+    pointerX = 0;
+    pointerY = 0;
+    smoothX = 0;
+    smoothY = 0;
+    activeProgress = 0;
+
+    if (window.gsap) {
+      gsap.killTweensOf(Array.from(cardsEl.children));
+      if (switchTween) {
+        switchTween.kill();
+        switchTween = null;
+      }
+    }
+
+    cardsEl.innerHTML = "";
+    activeEntries = [];
+  }
+
+  // Force an instant jump even though body has scroll-behavior: smooth.
+  function jumpToSectionTop() {
+    const root = document.documentElement;
+    const previousRoot = root.style.scrollBehavior;
+    const previousBody = document.body.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    document.body.style.scrollBehavior = "auto";
+    window.scrollTo(0, section.offsetTop);
+    root.style.scrollBehavior = previousRoot;
+    document.body.style.scrollBehavior = previousBody;
+  }
+
+  // ── Category switching ──
+  function switchCategory(id) {
+    const category = CATEGORIES.find((item) => item.id === id);
+    if (!category || id === activeCategoryId || isSwitching) return;
+
+    isSwitching = true;
+    setActiveTab(id);
+
+    const finish = () => {
+      destroyActive();
+      activeCategoryId = id;
+      isMobile = useMobileLayout();
+      buildCards(id);
+      updateSectionHeight();
+      setActiveTab(id);
+      renderCategoryCopy(category.copy);
+      applyAccent(category.accent, true);
+      resetVisuals();
+      jumpToSectionTop();
+      createScrollTrigger();
+      renderScatter(0);
+
+      if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+      if (typeof handleNavScroll === "function") handleNavScroll();
+
+      if (noMotion || !window.gsap) {
+        activeEntries.forEach(({ el }) => {
+          el.style.opacity = "1";
+        });
+        resetCopyMotion();
+        isSwitching = false;
+        return;
+      }
+
+      activeEntries.forEach(({ el }) => {
+        el.style.opacity = "0";
+      });
+
+      // The wrapper stays under the scrub's control; only the inner copy moves.
+      gsap.set([copyHeadingEl, copySubEl], { opacity: 0, y: 12 });
+      switchTween = gsap
+        .timeline({
+          onComplete: () => {
+            switchTween = null;
+            isSwitching = false;
+            if (scrubTrigger) renderScatter(scrubTrigger.progress);
+            if (typeof handleNavScroll === "function") handleNavScroll();
+          },
+        })
+        .to(
+          activeEntries.map((entry) => entry.el),
+          {
+            opacity: 1,
+            duration: 0.4,
+            ease: "power2.out",
+            stagger: 0.04,
+          },
+          0,
+        )
+        .to(
+          [copyHeadingEl, copySubEl],
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.4,
+            ease: "power2.out",
+          },
+          0,
+        );
+    };
+
+    // Reduced-motion users swap instantly; everyone else gets a short fade.
+    if (noMotion || !window.gsap) {
+      finish();
+      return;
+    }
+
+    killCopyTweens();
+    switchTween = gsap
+      .timeline({
+        onComplete: () => {
+          switchTween = null;
+          finish();
+        },
+      })
+      .to(
+        activeEntries.map((entry) => entry.el),
+        {
+          opacity: 0,
+          scale: 0.92,
+          duration: 0.35,
+          ease: "power2.in",
+          stagger: 0.025,
+        },
+        0,
+      )
+      .to(
+        [copyHeadingEl, copySubEl],
+        {
+          opacity: 0,
+          y: -12,
+          duration: 0.25,
+          ease: "power2.in",
+        },
+        0,
+      );
+  }
+
+  // ── Resize: keep the runway and mobile layout in sync ──
+  function onResize() {
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      const nextMobile = useMobileLayout();
+      const layoutChanged = nextMobile !== isMobile;
+      isMobile = nextMobile;
+
+      if (layoutChanged) applyCardSizes();
+      updateSectionHeight();
+      if (layoutChanged) renderScatter(activeProgress);
+
+      positionTabIndicator();
+      if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+      if (typeof handleNavScroll === "function") handleNavScroll();
+      else if (typeof updateScrollProgress === "function") updateScrollProgress();
+    }, 150);
+  }
+
+  // ── Init: build the default category and its triggers ──
+  buildTabs();
+  isMobile = useMobileLayout();
+  buildCards(activeCategoryId);
+  updateSectionHeight();
+  setActiveTab(activeCategoryId);
+  renderCategoryCopy(CATEGORIES[0].copy);
+  applyAccent(CATEGORIES[0].accent, false);
+  resetVisuals();
+  createScrollTrigger();
+  renderScatter(0);
+  activeEntries.forEach(({ el }) => {
+    el.style.opacity = "1";
+  });
+  if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+  positionTabIndicator();
+  if (typeof handleNavScroll === "function") handleNavScroll();
+
+  // Enable announcements after the first render so load stays quiet.
+  window.requestAnimationFrame(() => {
+    copyEl.setAttribute("aria-live", "polite");
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(positionTabIndicator);
+  }
+
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => positionTabIndicator()).observe(tabsEl);
+  }
+
+  window.addEventListener("resize", onResize);
+  window.addEventListener("load", () => {
+    updateSectionHeight();
+    if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+    positionTabIndicator();
+    if (typeof handleNavScroll === "function") handleNavScroll();
+  });
 })();
 
 // ====== MOTION FOOTER — GSAP + ScrollTrigger + Magnetic Buttons ======

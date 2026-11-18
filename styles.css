@@ -3345,6 +3345,127 @@ body {
   justify-content: center;
 }
 
+/* Category tabs — glass segmented control pinned with the section */
+.ss-tabs {
+  position: absolute;
+  top: clamp(5.25rem, 10vh, 7rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.07) inset,
+    0 18px 45px -24px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  isolation: isolate;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ss-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ss-tab-indicator {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.42),
+    rgba(236, 72, 153, 0.38)
+  );
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  box-shadow:
+    0 0 24px -6px rgba(139, 92, 246, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+.ss-tab-indicator.is-visible {
+  opacity: 1;
+}
+
+.ss-tab {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--gray);
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.ss-tab:hover,
+.ss-tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.ss-tab:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+.ss-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(240, 240, 240, 0.6);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.ss-tab[aria-selected="true"] .ss-tab-count {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 #stack-spread-copy {
   position: absolute;
   inset: 0;
@@ -3356,6 +3477,8 @@ body {
   text-align: center;
   padding: 0 1.5rem;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   opacity: 0;
   transform: scale(0.85);
   will-change: opacity, transform;
@@ -3369,6 +3492,7 @@ body {
   letter-spacing: -0.03em;
   color: #f0f0f0;
   white-space: pre-line;
+  text-wrap: balance;
   margin: 0;
 }
 
@@ -3376,12 +3500,42 @@ body {
   opacity: 0.5;
 }
 
+#stack-spread-copy h2 .ss-punch {
+  display: inline-block;
+  max-width: 100%;
+}
+
+#stack-spread-copy h2 .ss-punch-rule {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-top: 0.3em;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.65;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+
 #stack-spread-copy p {
   margin-top: clamp(0.75rem, 1.2vw, 1.5rem);
-  max-width: 42ch;
+  max-width: 46ch;
   font-size: clamp(0.75rem, 1.15vw, 1.1rem);
   line-height: 1.65;
   letter-spacing: -0.01em;
+  text-wrap: balance;
   color: rgba(240, 240, 240, 0.5);
   font-family: "Inter", sans-serif;
   font-weight: 400;
@@ -3458,14 +3612,46 @@ body {
   background: linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee);
 }
 
+/* Keep the copy clear of the single featured card on narrow desktop stages. */
+@media (min-width: 769px) and (pointer: fine) {
+  #stack-spread-copy p {
+    max-width: min(46ch, 40vw);
+  }
+}
+
 @media (pointer: coarse), (max-width: 768px) {
   #projects {
     height: 280vh;
+  }
+  .ss-tabs {
+    top: 4.6rem;
+    max-width: calc(100% - 1.25rem);
+    padding: 0.24rem;
+    gap: 0.1rem;
+  }
+  .ss-tab-indicator {
+    top: 0.24rem;
+    bottom: 0.24rem;
+  }
+  .ss-tab {
+    gap: 0.4rem;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.72rem;
+  }
+  .ss-tab-count {
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 0.28rem;
+    font-size: 0.6rem;
   }
   .ss-card {
     width: 40vw !important;
     height: 14vh !important;
     border-radius: 4vw;
+  }
+  .ss-card--feature {
+    width: 60vw !important;
+    height: 22vh !important;
   }
   #stack-spread-copy h2 {
     font-size: clamp(1.8rem, 10vw, 3.5rem);

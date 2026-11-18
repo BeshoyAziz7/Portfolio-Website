@@ -455,20 +455,32 @@
       <div class="ss-section-label"></div>
       <div class="projects-numeral" aria-hidden="true">03</div>
       <div id="stack-spread-sticky">
-        <!-- Centre copy (fades in mid-scatter) -->
-        <div id="stack-spread-copy">
-          <h2>
-            Featured<span class="ss-muted"> Projects</span><br />Work That
-            Speaks.
-          </h2>
-          <p>
-            A selection of work spanning web development, VR, game design,<br />and
-            interactive applications.
-          </p>
+        <!-- Category tabs (built from CATEGORIES in script.js) -->
+        <div
+          id="project-tabs"
+          class="ss-tabs"
+          role="tablist"
+          aria-label="Project categories"
+        >
+          <span
+            class="ss-tab-indicator"
+            id="projectTabsIndicator"
+            aria-hidden="true"
+          ></span>
+        </div>
+
+        <!-- Centre copy (rendered from CATEGORIES in script.js) -->
+        <div id="stack-spread-copy" aria-live="off" aria-atomic="true">
+          <h2></h2>
+          <p></p>
         </div>
 
         <!-- Cards injected by JS -->
-        <div id="stack-spread-cards"></div>
+        <div
+          id="stack-spread-cards"
+          role="tabpanel"
+          aria-labelledby="project-tab-web"
+        ></div>
 
         <!-- Scroll hint (fades out as scatter begins) -->
         <div id="stack-spread-hint">
