@@ -1,4 +1,3 @@
-// ====== PARTICLES ======
 (function createParticles() {
   const container = document.getElementById("particles");
   if (!container) return;
@@ -18,7 +17,6 @@
   }
 })();
 
-// ====== HERO MARQUEE ======
 (function buildMarquee() {
   const track = document.getElementById("heroMarquee");
   if (!track) return;
@@ -39,7 +37,6 @@
   track.innerHTML = buildSet() + buildSet();
 })();
 
-// ====== GLYPH PORTAL (scroll-driven hero) ======
 (function initGlyphPortal() {
   const section = document.querySelector(".hero.glyph-portal");
   if (!section) return;
@@ -99,7 +96,6 @@
     };
   }
 
-  // ====== ABOUT — CINEMATIC SCROLL STORY ======
   (function initAboutStory() {
     const wrap = document.getElementById("aboutStory");
     const sticky = document.getElementById("aboutStorySticky");
@@ -113,7 +109,6 @@
     const progressFill = document.getElementById("aboutProgressFill");
     const beatCount = chapters.length;
 
-    // Badges are always visible — show them immediately and never toggle them again.
     orbitBadges.forEach((b) => b.classList.add("active"));
 
     const accents = [
@@ -645,7 +640,6 @@
   });
 })();
 
-// ====== CUSTOM CURSOR ======
 (function initCursor() {
   const prefersReduced = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
@@ -672,8 +666,6 @@
     ring.style.top = ringY + "px";
     requestAnimationFrame(animateRing);
   })();
-  // Delegated so dynamically built controls (project category tabs and cards)
-  // get the same hover ring as the static page controls.
   const hoverSelector =
     "a, button, .dancing-letter, input, textarea, .gp-choices button, .gp-select, .ss-tab, .ss-card-clickable";
 
@@ -694,14 +686,12 @@
   });
 })();
 
-// ====== NAV / SCROLL / MOBILE ======
 let currentSection = "home";
 let isMenuOpen = false;
 let navScrollTarget = null;
 let navScrollTargetTimer = null;
 const navbar = document.getElementById("navbar");
 
-// ====== SQUIGGLY UNDERLINE NAVIGATION ======
 (function initSquigglyUnderline() {
   const svgNS = "http://www.w3.org/2000/svg";
   document.querySelectorAll(".nav-link").forEach((link, idx) => {
@@ -732,7 +722,6 @@ const navbar = document.getElementById("navbar");
   });
 })();
 
-// ====== SLIDING NAV INDICATOR ======
 const navLinksGroup = document.querySelector(".nav-links");
 const navIndicator = document.getElementById("navIndicator");
 const navProgressBar = document.getElementById("navProgressBar");
@@ -781,8 +770,6 @@ function positionNavIndicator(target) {
   positionNavIndicator();
 })();
 
-// If the user interrupts a nav animation, hand control back to scroll tracking
-// straight away instead of waiting for the target section to be reached.
 ["wheel", "touchstart", "keydown"].forEach((eventName) => {
   window.addEventListener(
     eventName,
@@ -793,7 +780,6 @@ function positionNavIndicator(target) {
   );
 });
 
-// ====== SCROLL STATE + READING PROGRESS ======
 function updateScrollProgress() {
   if (!navProgressBar) return;
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -816,9 +802,6 @@ function scrollToSection(sectionId) {
 
   const section = document.getElementById(sectionId);
 
-  // Keep the clicked link active while the smooth scroll is in flight. Without
-  // this, the first scroll event still reports the old section and the
-  // indicator snaps backwards before travelling to the new one.
   currentSection = sectionId;
   updateActiveNavLink();
   setNavScrollTarget(sectionId, section);
@@ -831,12 +814,9 @@ function setNavScrollTarget(sectionId, section) {
   clearNavScrollTarget();
   if (!section) return;
 
-  // If the section is already in place there is no smooth scroll to wait for.
   if (Math.abs(section.getBoundingClientRect().top) <= 2) return;
 
   navScrollTarget = sectionId;
-  // Safety net in case the target is never reached (e.g. the smooth scroll is
-  // interrupted by something other than user input).
   navScrollTargetTimer = window.setTimeout(() => {
     clearNavScrollTarget();
     updateActiveSection();
@@ -857,7 +837,6 @@ function isNavTargetReached(sectionId) {
 
   if (Math.abs(section.getBoundingClientRect().top) <= 2) return true;
 
-  // Targets near the end of the page (e.g. the footer) cannot reach the top.
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
   const targetEndsPage =
     section.offsetTop + section.offsetHeight >=
@@ -870,8 +849,6 @@ function scrollToTop() {
 }
 
 function updateActiveSection() {
-  // Ignore scroll positions from the middle of a nav-triggered smooth scroll;
-  // otherwise the active link briefly flips back to the section we came from.
   if (navScrollTarget) {
     if (!isNavTargetReached(navScrollTarget)) return;
     clearNavScrollTarget();
@@ -927,10 +904,7 @@ function setMobileMenuState(open) {
   if (open) {
     const firstLink = mobileMenu.querySelector(".mobile-menu-link");
     if (firstLink) {
-      window.setTimeout(
-        () => firstLink.focus({ preventScroll: true }),
-        140,
-      );
+      window.setTimeout(() => firstLink.focus({ preventScroll: true }), 140);
     }
   }
 }
@@ -962,26 +936,11 @@ document.querySelectorAll(".magnetic-btn").forEach((btn) => {
   });
 });
 
-// ====== INTERSECTION OBSERVER ======
 const observerOptions = { threshold: 0.1, rootMargin: "0px 0px -50px 0px" };
 const observer = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
     if (entry.isIntersecting) {
       entry.target.classList.add("active");
-
-      if (entry.target.id === "skillsGrid") {
-        const bars = entry.target.querySelectorAll(".skill-minibar-fill");
-        bars.forEach((bar, index) => {
-          const level = bar.parentElement.dataset.level || "80";
-          setTimeout(
-            () => {
-              bar.style.width = level + "%";
-            },
-            index * 150 + 200,
-          );
-        });
-      }
-
       observer.unobserve(entry.target);
     }
   });
@@ -1008,7 +967,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Keep keyboard focus inside the open mobile menu
   if (e.key !== "Tab") return;
   const mobileMenu = document.getElementById("mobileMenu");
   if (!mobileMenu) return;
@@ -1030,7 +988,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ====== DANCING LETTERS ======
 const dancingLettersElement = document.getElementById("dancingLetters");
 const dancingText = "Web Developer";
 const letterAnimations = [
@@ -1134,7 +1091,6 @@ function triggerLetterAnimation(letterElement) {
   }, 2000);
 }
 
-// ====== COVERFLOW CAROUSEL ======
 class CoverflowCarousel {
   constructor(container, options = {}) {
     this.container = container;
@@ -1177,7 +1133,7 @@ class CoverflowCarousel {
                             <div class="coverflow-stage">
                                 ${slides.map((slide, i) => `<div class="coverflow-slide" data-index="${i}"${slide.ariaLabel ? ` role="img" aria-label="${slide.ariaLabel}"` : ""}>${slide.content ? slide.content : `<img src="${slide.src}" alt="${slide.alt}" draggable="false">`}</div>`).join("")}
                             </div>
-                        </div>                        
+                        </div>
                         ${
                           showNavigation
                             ? `
@@ -1399,7 +1355,6 @@ class CoverflowCarousel {
   }
 }
 
-// ====== BUILD SKILLS COVERFLOW (creative, no photos) ======
 function initSkillsCoverflow() {
   const container = document.getElementById("skillsCoverflow");
   if (!container) return;
@@ -1456,7 +1411,7 @@ function initSkillsCoverflow() {
   ];
 
   const slides = skillsData.map((skill) => ({
-    ariaLabel: `${skill.name} — ${skill.level}% proficiency`,
+    ariaLabel: `${skill.name}, ${skill.level}% proficiency`,
     title: skill.name,
     subtitle: skill.desc,
     accent: skill.gradient,
@@ -1484,9 +1439,6 @@ function initSkillsCoverflow() {
 }
 setTimeout(initSkillsCoverflow, 400);
 
-console.log("🚀 Beshoy Aziz portfolio ready!");
-
-// ====== PROJECT DETAILS MODAL — controller ======
 const modalOverlay = document.getElementById("projectModalOverlay");
 const modalPanel = document.getElementById("projectModal");
 const modalCloseBtn = document.getElementById("projectModalClose");
@@ -1499,6 +1451,9 @@ const modalTags = document.getElementById("projectModalTags");
 const modalGithub = document.getElementById("projectModalGithub");
 const modalVideo = document.getElementById("projectModalVideo");
 const modalLive = document.getElementById("projectModalLive");
+const modalLiveLabel = document.getElementById("projectModalLiveLabel");
+const modalArticles = document.getElementById("projectModalArticles");
+const modalArticlesList = document.getElementById("projectModalArticlesList");
 
 let projectModalOpen = false;
 let lastFocusedEl = null;
@@ -1509,6 +1464,7 @@ function openProjectModal(data, triggerEl) {
 
   modalImage.src = data.src;
   modalImage.alt = data.alt || data.title || "";
+  modalImage.style.objectFit = data.mediaFit || "cover";
   modalIndex.textContent = data.indexLabel || "";
   modalCategory.textContent = data.category || "";
   modalTitle.textContent = data.title || "";
@@ -1517,15 +1473,39 @@ function openProjectModal(data, triggerEl) {
     .map((t) => `<span class="project-modal-tag">${t}</span>`)
     .join("");
 
-  // Live site button
   if (data.live) {
     modalLive.href = data.live;
+    if (modalLiveLabel)
+      modalLiveLabel.textContent = data.liveLabel || "Live Site";
     modalLive.style.display = "inline-flex";
   } else {
     modalLive.style.display = "none";
   }
 
-  // GitHub button
+  const articles = Array.isArray(data.articles) ? data.articles : [];
+  if (modalArticles && modalArticlesList) {
+    modalArticles.hidden = articles.length === 0;
+    modalArticlesList.innerHTML = "";
+    articles.forEach((article) => {
+      const link = document.createElement("a");
+      link.className = "project-modal-article";
+      link.href = article.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.innerHTML =
+        '<span class="project-modal-article-icon" aria-hidden="true">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+        '<path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>' +
+        '<span class="project-modal-article-title"></span>' +
+        '<svg class="project-modal-article-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M7 17 17 7M7 7h10v10"/></svg>';
+      link.querySelector(".project-modal-article-title").textContent =
+        article.label || article.url;
+      modalArticlesList.appendChild(link);
+    });
+  }
+
   if (data.github) {
     modalGithub.href = data.github;
     modalGithub.style.display = "inline-flex";
@@ -1533,7 +1513,6 @@ function openProjectModal(data, triggerEl) {
     modalGithub.style.display = "none";
   }
 
-  // Video demo button
   if (data.video) {
     modalVideo.href = data.video;
     modalVideo.style.display = "inline-flex";
@@ -1593,10 +1572,32 @@ if (modalOverlay) {
   });
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && projectModalOpen) closeProjectModal();
+  if (!projectModalOpen) return;
+  if (e.key === "Escape") {
+    closeProjectModal();
+    return;
+  }
+  if (e.key !== "Tab" || !modalPanel) return;
+
+  const focusables = Array.from(
+    modalPanel.querySelectorAll(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => el.offsetParent !== null);
+  if (!focusables.length) return;
+
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || !modalPanel.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || !modalPanel.contains(active))) {
+    e.preventDefault();
+    first.focus();
+  }
 });
 
-// ====== STACK SPREAD — category tabs + GSAP card scatter ======
 (function initStackSpread() {
   const section = document.getElementById("projects");
   const copyEl = document.getElementById("stack-spread-copy");
@@ -1609,7 +1610,6 @@ document.addEventListener("keydown", (e) => {
   const copySubEl = copyEl.querySelector("p");
   if (!copyHeadingEl || !copySubEl) return;
 
-  // ── Tabs: edit this one array to add, rename, or reorder categories ──
   const CATEGORIES = [
     {
       id: "web",
@@ -1619,7 +1619,7 @@ document.addEventListener("keydown", (e) => {
         lead: "Interfaces",
         muted: " That Move",
         punch: "Built for the Browser.",
-        sub: "Scroll-driven portfolios, a quiz platform, and a TMDB-powered movie app — responsive, animated, and built from scratch.",
+        sub: "Scroll-driven portfolios, a quiz platform, and a TMDB-powered movie app, all responsive, animated, and built from scratch.",
       },
     },
     {
@@ -1630,23 +1630,22 @@ document.addEventListener("keydown", (e) => {
         lead: "Worlds",
         muted: " to Play",
         punch: "Built Level by Level.",
-        sub: "Playable prototypes in Unity and Unreal Engine — from classic game logic to VR mechanics and survival gameplay.",
+        sub: "Playable prototypes in Unity and Unreal Engine, from classic game logic to VR mechanics and survival gameplay.",
       },
     },
     {
-      id: "desktop",
-      label: "Desktop Apps",
+      id: "apps",
+      label: "Apps & Writing",
       accent: "#22d3ee",
       copy: {
         lead: "Software",
-        muted: " That Ships",
-        punch: "Engineered to Last.",
-        sub: "A cyberpunk game launcher with a Python download engine, SQLite library tracking, and a hardened IPC layer.",
+        muted: " & Stories",
+        punch: "Built to Perform. Written to Rank.",
+        sub: "A cyberpunk desktop game launcher, a cross-platform football score-prediction app, and SEO-driven tech articles for PC Build Advisor, covering PC hardware, mini PCs, GPUs, laptops, and AI tools.",
       },
     },
   ];
 
-  // ── Card data (your project images + modal content) ──
   const CARDS = [
     {
       src: "Images/Portfolio.png",
@@ -1732,7 +1731,7 @@ document.addEventListener("keydown", (e) => {
       project: {
         title: "Cinematic Scroll Portfolio",
         category: "Web Development",
-        desc: "A hand-built, scroll-driven portfolio that treats scrolling as a camera move — featuring a glyph-portal hero you scroll through, a pinned four-chapter origin story, a draggable skills coverflow, and a scatter-animated project stack, all powered by vanilla JavaScript and GSAP ScrollTrigger with zero frameworks or build tooling.",
+        desc: "A hand-built, scroll-driven portfolio that treats scrolling as a camera move, featuring a glyph-portal hero you scroll through, a pinned four-chapter origin story, a draggable skills coverflow, and a scatter-animated project stack, all powered by vanilla JavaScript and GSAP ScrollTrigger with zero frameworks or build tooling.",
         tags: ["HTML5", "CSS3", "JavaScript", "GSAP", "ScrollTrigger"],
         live: "https://beshoyaziz7.github.io/Portfolio-Website/",
         github: "https://github.com/BeshoyAziz7/Portfolio-Website",
@@ -1761,7 +1760,7 @@ document.addEventListener("keydown", (e) => {
     {
       src: "Images/Vaultex.png",
       alt: "Vaultex - Desktop Game Launcher",
-      category: "desktop",
+      category: "apps",
       project: {
         title: "Vaultex",
         category: "Desktop App / Game Launcher",
@@ -1778,6 +1777,59 @@ document.addEventListener("keydown", (e) => {
         github: "https://github.com/BeshoyAziz7/Vaultex",
       },
     },
+    {
+      src: "Images/Nutmeggle.png",
+      alt: "Nutmeggle: Football Score Prediction App",
+      category: "apps",
+      project: {
+        title: "Nutmeggle",
+        category: "Mobile App / Web App",
+        desc: "A cross-platform football score-prediction app for iOS, Android and the web. Players call scorelines before kickoff, earn 2 points for an exact score or 1 for the right winner, and climb all-time, weekly and private-league tables. It pairs an Expo and React Native interface with a Supabase/Postgres back end that keeps kickoff locks, sealed community pick splits, leaderboards and scoring inside the database. Live results from football-data.org, push notifications, badge rewards, and light and dark themes round it out.",
+        tags: [
+          "Expo",
+          "React Native",
+          "TypeScript",
+          "Supabase",
+          "PostgreSQL",
+          "Reanimated",
+          "football-data.org",
+        ],
+        github: "https://github.com/BeshoyAziz7/Nutmeggle-V1-",
+      },
+    },
+    {
+      src: "Images/PCBuildAdvisor.png",
+      alt: "PC Build Advisor homepage: Expert Guides for Tech Enthusiasts",
+      category: "apps",
+      square: true,
+      project: {
+        title: "PC Build Advisor",
+        category: "Technical Writing & SEO Content",
+        desc: "Technical writer and content editor for PC Build Advisor, a consumer tech publication covering PC hardware, mini PCs, GPUs, laptops, and AI tools. Across 18 weekly milestones, I researched, fact-checked, edited, and published 135+ SEO-driven articles, turning AI-assisted drafts into accurate, reader-friendly guides with custom infographics, authoritative sources, and embedded video.",
+        mediaFit: "contain",
+        tags: [
+          "SEO Writing",
+          "Technical Editing",
+          "Fact-Checking",
+          "AI Content",
+          "PC Hardware",
+          "WordPress",
+        ],
+        live: "https://www.pcbuildadvisor.com/",
+        liveLabel: "Visit PC Build Advisor",
+        articles: [
+          {
+            label: "How to Clean a Laptop Like a Pro: The Complete Guide",
+            url: "https://www.pcbuildadvisor.com/how-to-clean-a-laptop-like-a-pro-the-complete-guide-to-screen-keyboard-and-full-laptop-cleaning",
+          },
+          {
+            label:
+              "What Is Hardware Accelerated GPU Scheduling? Complete 2026 Guide",
+            url: "https://www.pcbuildadvisor.com/what-is-hardware-accelerated-gpu-scheduling-complete-2026-guide",
+          },
+        ],
+      },
+    },
   ];
 
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
@@ -1791,9 +1843,6 @@ document.addEventListener("keydown", (e) => {
   const PARALLAX_X = 2.6;
   const PARALLAX_Y = 2.2;
 
-  // ── Layout presets: one tuned scatter per card count ──
-  // Values are vw/vh measured from the centre of the pinned stage. The
-  // presets keep cards out of the middle so the copy is never covered.
   const LAYOUT_PRESETS = {
     1: [
       {
@@ -1819,10 +1868,10 @@ document.addEventListener("keydown", (e) => {
         h: 26,
         scale: 0.88,
         endX: -34,
-        endY: -30,
+        endY: -14,
         endRotate: 0,
         endSmX: -22,
-        endSmY: -40,
+        endSmY: -24,
       },
       {
         stackOX: 10,
@@ -1835,7 +1884,7 @@ document.addEventListener("keydown", (e) => {
         endY: 30,
         endRotate: 0,
         endSmX: 22,
-        endSmY: 40,
+        endSmY: 36,
       },
     ],
     3: [
@@ -1935,8 +1984,7 @@ document.addEventListener("keydown", (e) => {
     ],
   };
 
-  const cardsByCategory = (id) =>
-    CARDS.filter((card) => card.category === id);
+  const cardsByCategory = (id) => CARDS.filter((card) => card.category === id);
   const useMobileLayout = () => isTouch || window.innerWidth <= 768;
   const cardTransform = (tx, ty, rotate, scale) =>
     `translate(calc(-50% + ${tx}vw), calc(-50% + ${ty}vh)) rotate(${rotate}deg) scale(${scale})`;
@@ -1957,6 +2005,7 @@ document.addEventListener("keydown", (e) => {
   let onPointerMove = null;
   let onPointerLeave = null;
   let isSwitching = false;
+  let pendingCategoryId = null;
   let activeProgress = 0;
   let switchTween = null;
   let accentTween = null;
@@ -1964,7 +2013,6 @@ document.addEventListener("keydown", (e) => {
   let resizeTimer = 0;
   const preloadedImages = new Set();
 
-  // ── Layout: presets for 1–4 cards, procedural ring for larger sets ──
   function buildProceduralLayout(count) {
     return Array.from({ length: count }, (_, index) => {
       const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
@@ -1991,7 +2039,10 @@ document.addEventListener("keydown", (e) => {
       : buildProceduralLayout(count);
   }
 
-  // ── Centre copy ──
+  function usesFeatureCard(cards) {
+    return cards.length === 1 && !cards[0].square;
+  }
+
   function renderCategoryCopy(copy) {
     copyHeadingEl.textContent = "";
     copyHeadingEl.appendChild(document.createTextNode(copy.lead));
@@ -2055,7 +2106,6 @@ document.addEventListener("keydown", (e) => {
     });
   }
 
-  // ── Tabs ──
   function buildTabs() {
     if (!tabsIndicator) {
       tabsIndicator = document.createElement("span");
@@ -2119,7 +2169,8 @@ document.addEventListener("keydown", (e) => {
     if (currentIndex === -1) return;
 
     let nextIndex = null;
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+    if (event.key === "ArrowRight")
+      nextIndex = (currentIndex + 1) % tabs.length;
     else if (event.key === "ArrowLeft")
       nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
     else if (event.key === "Home") nextIndex = 0;
@@ -2129,25 +2180,27 @@ document.addEventListener("keydown", (e) => {
     event.preventDefault();
     const nextTab = tabs[nextIndex];
     nextTab.focus({ preventScroll: true });
-    // Keep the newly focused tab visible when the bar scrolls on small screens.
-    const left = nextTab.offsetLeft;
-    const right = left + nextTab.offsetWidth;
+    ensureTabVisible(nextTab);
+    if (nextTab.dataset.category !== activeCategoryId) {
+      switchCategory(nextTab.dataset.category);
+    }
+  }
+
+  function ensureTabVisible(tab) {
+    if (!tab || !tabsEl.offsetWidth) return;
+    const left = tab.offsetLeft;
+    const right = left + tab.offsetWidth;
     if (left < tabsEl.scrollLeft) {
       tabsEl.scrollLeft = Math.max(0, left - 12);
     } else if (right > tabsEl.scrollLeft + tabsEl.clientWidth) {
       tabsEl.scrollLeft = right - tabsEl.clientWidth + 12;
-    }
-    if (nextTab.dataset.category !== activeCategoryId) {
-      switchCategory(nextTab.dataset.category);
     }
   }
 
   function positionTabIndicator(tab) {
     if (!tabsIndicator) return;
     const target =
-      tab ||
-      tabsEl.querySelector('.ss-tab[aria-selected="true"]') ||
-      tabs[0];
+      tab || tabsEl.querySelector('.ss-tab[aria-selected="true"]') || tabs[0];
     if (!target || !tabsEl.offsetWidth) return;
 
     tabsIndicator.style.width = `${target.offsetWidth}px`;
@@ -2163,6 +2216,7 @@ document.addEventListener("keydown", (e) => {
       if (selected) {
         cardsEl.setAttribute("aria-labelledby", tab.id);
         positionTabIndicator(tab);
+        ensureTabVisible(tab);
       }
     });
   }
@@ -2177,7 +2231,6 @@ document.addEventListener("keydown", (e) => {
     });
   }
 
-  // ── Cards ──
   function buildCards(categoryId) {
     const cards = cardsByCategory(categoryId);
     const layout = getLayout(cards.length);
@@ -2187,7 +2240,7 @@ document.addEventListener("keydown", (e) => {
       const itemLayout = layout[index];
       const el = document.createElement("div");
       el.className = "ss-card";
-      if (cards.length === 1) el.classList.add("ss-card--feature");
+      if (usesFeatureCard(cards)) el.classList.add("ss-card--feature");
       if (!isMobile) {
         el.style.width = `${itemLayout.w}vw`;
         el.style.height = `${itemLayout.h}vh`;
@@ -2280,7 +2333,6 @@ document.addEventListener("keydown", (e) => {
     section.style.height = `${Math.round(height)}vh`;
   }
 
-  // ── Scroll animation ──
   function getScatterProgress(raw) {
     if (raw <= SCATTER_START) return 0;
     if (raw >= SCATTER_END) return 1;
@@ -2314,12 +2366,10 @@ document.addEventListener("keydown", (e) => {
       el.style.transform = cardTransform(tx, ty, tr, ts);
     });
 
-    // Centre copy fades in once the cards have begun to clear the middle.
     const textP = Math.max(0, Math.min(1, (p - TEXT_FADE_START) / 0.3));
     copyEl.style.opacity = String(textP);
     copyEl.style.transform = `scale(${0.85 + 0.15 * Math.min(p / 0.9, 1)})`;
 
-    // Scroll hint is only shown while the pile is still stacked.
     const hintP = Math.max(0, 1 - raw / SCATTER_START);
     hintEl.style.opacity = String(hintP);
   }
@@ -2384,7 +2434,6 @@ document.addEventListener("keydown", (e) => {
       },
     });
 
-    // Pointer parallax only exists on desktop with motion enabled.
     if (isTouch || noMotion) return;
 
     parallaxSpread = false;
@@ -2449,7 +2498,6 @@ document.addEventListener("keydown", (e) => {
     activeEntries = [];
   }
 
-  // Force an instant jump even though body has scroll-behavior: smooth.
   function jumpToSectionTop() {
     const root = document.documentElement;
     const previousRoot = root.style.scrollBehavior;
@@ -2461,11 +2509,27 @@ document.addEventListener("keydown", (e) => {
     document.body.style.scrollBehavior = previousBody;
   }
 
-  // ── Category switching ──
+  function flushPendingCategory() {
+    const next = pendingCategoryId;
+    pendingCategoryId = null;
+    if (next && CATEGORIES.some((item) => item.id === next)) {
+      switchCategory(next);
+    }
+  }
+
   function switchCategory(id) {
     const category = CATEGORIES.find((item) => item.id === id);
-    if (!category || id === activeCategoryId || isSwitching) return;
+    if (!category) return;
+    if (isSwitching) {
+      pendingCategoryId = id;
+      return;
+    }
+    if (id === activeCategoryId) {
+      pendingCategoryId = null;
+      return;
+    }
 
+    pendingCategoryId = null;
     isSwitching = true;
     setActiveTab(id);
 
@@ -2492,6 +2556,7 @@ document.addEventListener("keydown", (e) => {
         });
         resetCopyMotion();
         isSwitching = false;
+        flushPendingCategory();
         return;
       }
 
@@ -2499,7 +2564,6 @@ document.addEventListener("keydown", (e) => {
         el.style.opacity = "0";
       });
 
-      // The wrapper stays under the scrub's control; only the inner copy moves.
       gsap.set([copyHeadingEl, copySubEl], { opacity: 0, y: 12 });
       switchTween = gsap
         .timeline({
@@ -2508,6 +2572,7 @@ document.addEventListener("keydown", (e) => {
             isSwitching = false;
             if (scrubTrigger) renderScatter(scrubTrigger.progress);
             if (typeof handleNavScroll === "function") handleNavScroll();
+            flushPendingCategory();
           },
         })
         .to(
@@ -2532,7 +2597,6 @@ document.addEventListener("keydown", (e) => {
         );
     };
 
-    // Reduced-motion users swap instantly; everyone else gets a short fade.
     if (noMotion || !window.gsap) {
       finish();
       return;
@@ -2569,7 +2633,6 @@ document.addEventListener("keydown", (e) => {
       );
   }
 
-  // ── Resize: keep the runway and mobile layout in sync ──
   function onResize() {
     if (resizeTimer) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
@@ -2582,13 +2645,14 @@ document.addEventListener("keydown", (e) => {
       if (layoutChanged) renderScatter(activeProgress);
 
       positionTabIndicator();
+      ensureTabVisible(tabsEl.querySelector('.ss-tab[aria-selected="true"]'));
       if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
       if (typeof handleNavScroll === "function") handleNavScroll();
-      else if (typeof updateScrollProgress === "function") updateScrollProgress();
+      else if (typeof updateScrollProgress === "function")
+        updateScrollProgress();
     }, 150);
   }
 
-  // ── Init: build the default category and its triggers ──
   buildTabs();
   isMobile = useMobileLayout();
   buildCards(activeCategoryId);
@@ -2606,7 +2670,6 @@ document.addEventListener("keydown", (e) => {
   positionTabIndicator();
   if (typeof handleNavScroll === "function") handleNavScroll();
 
-  // Enable announcements after the first render so load stays quiet.
   window.requestAnimationFrame(() => {
     copyEl.setAttribute("aria-live", "polite");
   });
@@ -2628,12 +2691,9 @@ document.addEventListener("keydown", (e) => {
   });
 })();
 
-// ====== MOTION FOOTER — GSAP + ScrollTrigger + Magnetic Buttons ======
 (function initMotionFooter() {
-  // ── 1. Register ScrollTrigger ──
   gsap.registerPlugin(ScrollTrigger);
 
-  // ── 2. Build Marquee Content ──
   const footerMarqueeTrack = document.getElementById("footerMarqueeTrack");
   if (footerMarqueeTrack) {
     const items = [
@@ -2644,7 +2704,6 @@ document.addEventListener("keydown", (e) => {
       "Creative Coder",
     ];
 
-    // Build one set of items
     function buildMarqueeSet() {
       return items
         .map((label, i) => {
@@ -2659,18 +2718,15 @@ document.addEventListener("keydown", (e) => {
         .join("");
     }
 
-    // Two identical sets for seamless loop
     footerMarqueeTrack.innerHTML = buildMarqueeSet() + buildMarqueeSet();
   }
 
-  // ── 3. GSAP ScrollTrigger Animations ──
   const curtain = document.getElementById("footer-curtain");
   const giantText = document.getElementById("footer-giant-text");
   const heading = document.getElementById("footer-heading");
   const links = document.getElementById("footer-links");
 
   if (curtain && giantText) {
-    // Giant background text parallax
     gsap.fromTo(
       giantText,
       { y: "10vh", scale: 0.8, opacity: 0 },
@@ -2690,7 +2746,6 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (curtain && heading && links) {
-    // Heading + links staggered reveal
     gsap.fromTo(
       [heading, links],
       { y: 50, opacity: 0 },
@@ -2709,8 +2764,6 @@ document.addEventListener("keydown", (e) => {
     );
   }
 
-  // ── 4. Magnetic Button Effect ──
-  // Uses the same GSAP approach as the React original
   function initFooterMagneticButtons() {
     const buttons = document.querySelectorAll(".footer-magnetic");
 
@@ -2747,8 +2800,6 @@ document.addEventListener("keydown", (e) => {
 
   initFooterMagneticButtons();
 
-  // ── 5. Refresh ScrollTrigger after full page load ──
-  // (important because images may shift layout after load)
   window.addEventListener("load", () => {
     ScrollTrigger.refresh();
   });

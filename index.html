@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beshoy Aziz — Creative Portfolio</title>
+    <title>Beshoy Aziz | Creative Portfolio</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -17,7 +16,6 @@
       rel="stylesheet"
     />
 
-    <!-- GSAP + ScrollTrigger -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
@@ -29,7 +27,6 @@
     <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
     <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
 
-    <!-- NAVBAR -->
     <nav class="navbar" id="navbar" aria-label="Primary navigation">
       <div class="nav-progress" aria-hidden="true">
         <span class="nav-progress-bar" id="navProgressBar"></span>
@@ -38,8 +35,11 @@
         <a
           class="nav-logo"
           href="#home"
-          onclick="scrollToTop(); return false;"
-          aria-label="Beshoy Aziz — back to top"
+          onclick="
+            scrollToTop();
+            return false;
+          "
+          aria-label="Beshoy Aziz, back to top"
         >
           <span class="nav-logo-icon" aria-hidden="true">B</span>
           <span class="nav-logo-copy">
@@ -48,7 +48,11 @@
           </span>
         </a>
         <div class="nav-links">
-          <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
+          <span
+            class="nav-indicator"
+            id="navIndicator"
+            aria-hidden="true"
+          ></span>
           <button
             class="nav-link active"
             data-section="home"
@@ -83,7 +87,7 @@
           <a
             class="nav-status"
             href="mailto:beshoyaziz707@gmail.com"
-            aria-label="Available for work — email Beshoy"
+            aria-label="Available for work, email Beshoy"
           >
             <span class="nav-status-dot" aria-hidden="true"></span>
             <span class="nav-status-text">Open to work</span>
@@ -119,7 +123,6 @@
       </div>
     </nav>
 
-    <!-- MOBILE MENU -->
     <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
       <div class="mobile-menu-glow" aria-hidden="true"></div>
       <nav class="mobile-menu-inner" aria-label="Mobile navigation">
@@ -183,7 +186,6 @@
       </nav>
     </div>
 
-    <!-- ----- GLYPH PORTAL HERO ----- -->
     <section
       class="hero glyph-portal"
       id="home"
@@ -196,10 +198,8 @@
       <div class="gp-viewport" aria-hidden="true"></div>
 
       <div class="gp-pin">
-        <!-- Giant scroll-zoom glyph background -->
         <div class="gp-field" aria-hidden="true"></div>
 
-        <!-- Floating particles, rendered over the glyph -->
         <div class="hero-particles" id="particles"></div>
 
         <svg class="gp-art" aria-hidden="true" focusable="false">
@@ -221,7 +221,6 @@
           <select class="gp-select"></select>
         </label>
 
-        <!-- Hero content, split above/below the giant glyph -->
         <div class="gp-front">
           <div class="hero-content">
             <h1 class="hero-title" id="dancingLetters">Web Developer</h1>
@@ -233,7 +232,7 @@
           <div class="hero-content-bottom">
             <p class="hero-subtitle">
               Web Developer, <strong>UI/UX Designer</strong> &amp;
-              <strong>Game Designer</strong> — building immersive experiences
+              <strong>Game Designer</strong>, building immersive experiences
               from the browser to <strong>VR</strong>
             </p>
             <div class="hero-buttons">
@@ -308,7 +307,7 @@
                     <strong
                       >Computer Science graduate from Kean University</strong
                     >
-                    who builds at the intersection of code and creativity —
+                    who builds at the intersection of code and creativity,
                     turning ideas into interactive, immersive experiences.
                   </p>
                 </article>
@@ -340,7 +339,7 @@
                   <p class="section-text">
                     Proficient in <strong>C++, Java, C#, and Python</strong>,
                     alongside front-end development in
-                    <strong>HTML, CSS, and JavaScript</strong> — complemented by
+                    <strong>HTML, CSS, and JavaScript</strong>, complemented by
                     hands-on <strong>game engine experience</strong>.
                   </p>
                   <div class="about-story-stats">
@@ -385,7 +384,7 @@
                   </h2>
                   <p class="section-text">
                     Whether it's an immersive VR experience or a pixel-perfect
-                    website, I build across platforms and interfaces — and I'm
+                    website, I build across platforms and interfaces, and I'm
                     always looking for the next great collaboration.
                   </p>
                   <div class="about-actions">
@@ -428,7 +427,6 @@
       </div>
     </section>
 
-    <!-- SKILLS -->
     <section class="skills-section" id="skills">
       <div class="skills-numeral" aria-hidden="true">02</div>
       <div class="skills-inner">
@@ -450,12 +448,10 @@
       </div>
     </section>
 
-    <!-- ----- STACK SPREAD — Full-bleed scroll scatter between projects & footer ----- -->
     <section id="projects">
       <div class="ss-section-label"></div>
       <div class="projects-numeral" aria-hidden="true">03</div>
       <div id="stack-spread-sticky">
-        <!-- Category tabs (built from CATEGORIES in script.js) -->
         <div
           id="project-tabs"
           class="ss-tabs"
@@ -469,20 +465,17 @@
           ></span>
         </div>
 
-        <!-- Centre copy (rendered from CATEGORIES in script.js) -->
         <div id="stack-spread-copy" aria-live="off" aria-atomic="true">
           <h2></h2>
           <p></p>
         </div>
 
-        <!-- Cards injected by JS -->
         <div
           id="stack-spread-cards"
           role="tabpanel"
           aria-labelledby="project-tab-web"
         ></div>
 
-        <!-- Scroll hint (fades out as scatter begins) -->
         <div id="stack-spread-hint">
           <span>Scroll</span>
           <svg
@@ -502,29 +495,21 @@
       </div>
     </section>
 
-    <!-- ----- MOTION FOOTER — Curtain Reveal ----- -->
     <div id="footer-curtain">
       <footer id="cinematic-footer" class="cinematic-footer-wrapper">
-        <!-- Aurora Glow -->
         <div class="footer-aurora animate-footer-breathe"></div>
 
-        <!-- Grid Background -->
         <div class="footer-bg-grid"></div>
 
-        <!-- Giant Background Text -->
         <div id="footer-giant-text" class="footer-giant-bg-text">BESHOY</div>
 
-        <!-- ── 1. Diagonal Marquee ── -->
         <div class="footer-marquee-strip" aria-hidden="true">
           <div
             class="footer-marquee-track animate-footer-scroll-marquee"
             id="footerMarqueeTrack"
-          >
-            <!-- filled by JS -->
-          </div>
+          ></div>
         </div>
 
-        <!-- ── 2. Main Center Content ── -->
         <div class="footer-center">
           <h2 id="footer-heading" class="footer-heading footer-text-glow">
             Let's Build Together.
@@ -540,13 +525,11 @@
               width: 100%;
             "
           >
-            <!-- Primary CTA pills -->
             <div class="footer-pills-primary">
               <a
                 href="mailto:beshoyaziz707@gmail.com"
                 class="footer-glass-pill footer-pill-primary footer-magnetic"
               >
-                <!-- Email icon -->
                 <svg
                   width="22"
                   height="22"
@@ -569,7 +552,6 @@
                 rel="noopener"
                 class="footer-glass-pill footer-pill-primary footer-magnetic"
               >
-                <!-- GitHub icon -->
                 <svg
                   width="22"
                   height="22"
@@ -600,7 +582,6 @@
                 rel="noopener"
                 class="footer-glass-pill footer-pill-primary footer-magnetic"
               >
-                <!-- LinkedIn icon -->
                 <svg
                   width="22"
                   height="22"
@@ -621,7 +602,6 @@
               </a>
             </div>
 
-            <!-- Secondary text pills -->
             <div class="footer-pills-secondary">
               <a
                 href="https://drive.google.com/uc?export=download&id=1dr2GdxyxMEHD273-MYJ5MN4OXo54jvPi"
@@ -651,14 +631,11 @@
           </div>
         </div>
 
-        <!-- ── 3. Bottom Bar ── -->
         <div class="footer-bottom-bar">
-          <!-- Copyright -->
           <div class="footer-copyright">
             © 2025 Beshoy Aziz. All rights reserved.
           </div>
 
-          <!-- Made with Love Badge -->
           <div class="footer-glass-pill footer-love-badge">
             <span class="footer-love-badge-label">Crafted with</span>
             <span
@@ -670,7 +647,6 @@
             <span class="footer-love-badge-name">Beshoy</span>
           </div>
 
-          <!-- Back to Top -->
           <button
             id="footer-back-top"
             class="footer-glass-pill footer-back-top footer-magnetic"
@@ -694,7 +670,6 @@
       </footer>
     </div>
 
-    <!-- ----- PROJECT DETAILS MODAL ----- -->
     <div
       class="project-modal-overlay"
       id="projectModalOverlay"
@@ -744,6 +719,14 @@
 
           <div class="project-modal-tags" id="projectModalTags"></div>
 
+          <div class="project-modal-articles" id="projectModalArticles" hidden>
+            <span class="project-modal-articles-label">Selected Articles</span>
+            <div
+              class="project-modal-articles-list"
+              id="projectModalArticlesList"
+            ></div>
+          </div>
+
           <div class="project-modal-actions">
             <a
               class="project-modal-btn primary"
@@ -767,7 +750,7 @@
                   d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
                 />
               </svg>
-              <span>Live Site</span>
+              <span id="projectModalLiveLabel">Live Site</span>
             </a>
             <a
               class="project-modal-btn secondary"
@@ -813,8 +796,6 @@
         </div>
       </div>
     </div>
-
-    <!-- end #footer-curtain -->
 
     <script src="script.js"></script>
   </body>
