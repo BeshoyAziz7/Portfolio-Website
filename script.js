@@ -1450,6 +1450,8 @@ const modalDesc = document.getElementById("projectModalDesc");
 const modalTags = document.getElementById("projectModalTags");
 const modalGithub = document.getElementById("projectModalGithub");
 const modalVideo = document.getElementById("projectModalVideo");
+const modalDownload = document.getElementById("projectModalDownload");
+const modalDownloadLabel = document.getElementById("projectModalDownloadLabel");
 const modalLive = document.getElementById("projectModalLive");
 const modalLiveLabel = document.getElementById("projectModalLiveLabel");
 const modalArticles = document.getElementById("projectModalArticles");
@@ -1480,6 +1482,15 @@ function openProjectModal(data, triggerEl) {
     modalLive.style.display = "inline-flex";
   } else {
     modalLive.style.display = "none";
+  }
+
+  if (data.download) {
+    modalDownload.href = data.download;
+    if (modalDownloadLabel)
+      modalDownloadLabel.textContent = data.downloadLabel || "Download APK";
+    modalDownload.style.display = "inline-flex";
+  } else {
+    modalDownload.style.display = "none";
   }
 
   const articles = Array.isArray(data.articles) ? data.articles : [];
@@ -1795,6 +1806,9 @@ document.addEventListener("keydown", (e) => {
           "football-data.org",
         ],
         github: "https://github.com/BeshoyAziz7/Nutmeggle-V1-",
+        download:
+          "https://drive.google.com/file/d/12RjjdHBhR0tOIiV7GNkCfzOkIDZNLsuu/view",
+        downloadLabel: "Download APK",
       },
     },
     {
